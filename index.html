@@ -650,7 +650,8 @@ footer{margin-top:24px;font-family:var(--mono);font-size:.75rem;color:var(--mute
   <dialog class="tdlg wsdlg" id="ws-dlg" aria-labelledby="ws-title" style="--c:var(--accent)">
     <form class="in" id="ws-form" novalidate>
       <div class="top"><div><span class="num">Writing sample request</span><h3 id="ws-title">Tell me what to write</h3></div><button class="x" type="button" id="ws-close" aria-label="Close">×</button></div>
-      <p>Pick one or more sample types and describe the scenario. Your request opens as an email to me, and I'll reply with the finished sample.</p>
+      <p>Pick one or more sample types and describe the scenario. Your request comes straight to me, and I'll reply with the finished sample.</p>
+      <input type="text" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
       <fieldset class="ws-types"><legend>Sample type</legend>
         <label><input type="checkbox" name="type" value="Press release"><span>Press release</span></label>
         <label><input type="checkbox" name="type" value="Press trip invitation"><span>Press trip invitation</span></label>
@@ -670,7 +671,7 @@ footer{margin-top:24px;font-family:var(--mono);font-size:.75rem;color:var(--mute
       </div>
       <p class="ws-err" id="ws-err" role="alert" hidden></p>
       <div class="acts"><button class="btn primary" type="submit">Send request ↗</button><button class="btn ghost" type="button" id="ws-copy">Copy request</button></div>
-      <p class="ws-note" id="ws-note">Doesn't open an email app? Use “Copy request” and send it to fyfegreg@gmail.com.</p>
+      <p class="ws-note" id="ws-note">Prefer email? Use “Copy request” and send it to fyfegreg@gmail.com.</p>
     </form>
   </dialog>
   <dialog class="tdlg" id="track-dlg" aria-labelledby="td-title">
@@ -738,12 +739,31 @@ footer{margin-top:24px;font-family:var(--mono);font-size:.75rem;color:var(--mute
       var subj='Writing sample request'+(v('company')?' from '+v('company'):' from '+v('name'));
       return {s:subj,b:body};
     }
+    var note=document.getElementById('ws-note'),sb=f.querySelector('button[type=submit]');
+    function mailFallback(r){
+      location.href='mailto:fyfegreg@gmail.com?subject='+encodeURIComponent(r.s)+'&body='+encodeURIComponent(r.b);
+      note.textContent='The form couldn\u2019t send right now, so your email app should open with the request filled in. If it didn\u2019t, use \u201cCopy request\u201d and send it to fyfegreg@gmail.com.';
+    }
     f.addEventListener('submit',function(e){
       e.preventDefault();var r=build();
       if(r.e){err.textContent=r.e;err.hidden=false;return}
       err.hidden=true;
-      location.href='mailto:fyfegreg@gmail.com?subject='+encodeURIComponent(r.s)+'&body='+encodeURIComponent(r.b);
-      document.getElementById('ws-note').textContent='Your email app should open with the request filled in. If it didn\u2019t, use \u201cCopy request\u201d and send it to fyfegreg@gmail.com.';
+      if(f.elements._honey&&f.elements._honey.value)return;
+      var v=function(n){return (f.elements[n].value||'').trim()};
+      var t=[].map.call(f.querySelectorAll('input[name=type]:checked'),function(x){return x.value});
+      sb.disabled=true;sb.textContent='Sending\u2026';
+      fetch('https://formsubmit.co/ajax/fyfegreg@gmail.com',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},
+        body:JSON.stringify({_subject:r.s,_template:'table',_captcha:'false',_replyto:v('email'),
+          'Sample type':t.join(', '),Scenario:v('scenario'),Name:v('name'),Company:v('company')||'-',Email:v('email'),'Needed by':v('due')||'-'})})
+      .then(function(res){return res.json()})
+      .then(function(j){
+        if(j&&(j.success===true||j.success==='true')){
+          f.reset();sb.textContent='Sent \u2713';
+          note.textContent='Thanks! Your request was sent to me, and I\u2019ll reply to the email you gave with the finished sample.';
+          setTimeout(function(){sb.disabled=false;sb.textContent='Send request \u2197'},4000);
+        }else{throw new Error('not sent')}
+      })
+      .catch(function(){sb.disabled=false;sb.textContent='Send request \u2197';mailFallback(r)});
     });
     document.getElementById('ws-copy').addEventListener('click',function(){
       var r=build(),b=this;
