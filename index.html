@@ -752,8 +752,8 @@ footer{margin-top:24px;font-family:var(--mono);font-size:.75rem;color:var(--mute
       var v=function(n){return (f.elements[n].value||'').trim()};
       var t=[].map.call(f.querySelectorAll('input[name=type]:checked'),function(x){return x.value});
       sb.disabled=true;sb.textContent='Sending\u2026';
-      fetch('https://formsubmit.co/ajax/fyfegreg@gmail.com',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},
-        body:JSON.stringify({_subject:r.s,_template:'table',_captcha:'false',_replyto:v('email'),
+      fetch('https://api.web3forms.com/submit',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},
+        body:JSON.stringify({access_key:'94e8983b-42c8-43af-ad73-2eef48ee49cf',subject:r.s,from_name:'Portfolio: Writing Sample Request',replyto:v('email'),
           'Sample type':t.join(', '),Scenario:v('scenario'),Name:v('name'),Company:v('company')||'-',Email:v('email'),'Needed by':v('due')||'-'})})
       .then(function(res){return res.json()})
       .then(function(j){
